@@ -1,0 +1,27 @@
+---
+- name: Configure and deploy lab VM
+  hosts: vm
+  become: true
+  gather_facts: false
+  pre_tasks:
+  - name: Check controller settings
+    ansible.builtin.assert:
+      that:
+      - ansible_host | length > 0
+      - app_tag is match("^[0-9a-f]{40}$") or app_tag == "no-such-image-pr11"
+      fail_msg: Set VM_HOST and a full published PR10_IMAGE_SHA (or pass app_tag explicitly).
+    delegate_to: localhost
+    become: false
+  - name: Gather VM facts
+    ansible.builtin.setup: {}
+  - name: Check clean-lab platform
+    ansible.builtin.assert:
+      that:
+      - ansible_distribution == "Ubuntu"
+      - ansible_distribution_version == "24.04"
+      - ansible_architecture == "x86_64"
+  roles:
+  - base
+  - ssh
+  - nginx
+  - app
