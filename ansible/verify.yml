@@ -1,0 +1,37 @@
+---
+- name: Read-only audit
+  hosts: vm
+  become: true
+  gather_facts: false
+  tasks:
+  - name: Inspect effective SSH settings
+    ansible.builtin.command: /usr/sbin/sshd -T
+    register: sshd_result
+    changed_when: false
+  - name: Assert SSH policy
+    ansible.builtin.assert:
+      that:
+      - '''passwordauthentication no'' in sshd_result.stdout'
+      - '''permitrootlogin no'' in sshd_result.stdout'
+  - name: Read container facts
+    community.docker.docker_container_info:
+      name: '{{ app_container_name }}'
+    register: app_info
+  - name: Assert running image and port
+    ansible.builtin.assert:
+      that:
+      - app_info.exists
+      - app_info.container.State.Running
+      - app_info.container.Config.Image == app_image ~ ":" ~ app_tag
+      - app_info.container.HostConfig.PortBindings[app_internal_port | string ~ "/tcp"] | length == 1
+      - app_info.container.HostConfig.PortBindings[app_internal_port | string ~ "/tcp"][0].HostIp == "127.0.0.1"
+  - name: Check backend health
+    ansible.builtin.uri:
+      url: http://127.0.0.1:{{ app_host_port }}/health
+      return_content: true
+    register: audit_health
+  - name: Assert health response
+    ansible.builtin.assert:
+      that:
+      - audit_health.status == 200
+      - audit_health.json.status == "ok"

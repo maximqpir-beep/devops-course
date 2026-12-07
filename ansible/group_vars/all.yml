@@ -1,0 +1,7 @@
+---
+ansible_host: '{{ lookup(''ansible.builtin.env'', ''VM_HOST'') }}'
+app_image: ghcr.io/maximqpir-beep/devops-ci-app
+app_tag: '{{ lookup(''ansible.builtin.env'', ''PR10_IMAGE_SHA'') }}'
+app_container_name: devops-ci-app
+app_host_port: 5000
+app_internal_port: 5000
